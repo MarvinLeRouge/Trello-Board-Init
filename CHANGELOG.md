@@ -55,4 +55,5 @@ All notable changes to this project are documented in this file.
 - Update CHANGELOG.md (#19)
 - Bump actions/setup-node from 4 to 7
 - Update CHANGELOG.md (#20)
+- Bump pyyaml
 
