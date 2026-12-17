@@ -56,6 +56,12 @@ Modified files:
 
 Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `style`, `perf`, `ci`.
 
+## Pull requests
+
+- Title: `type(scope): summary (TYPE-NNN)`, the Conventional Commits summary plus the roadmap task ID, 72 characters at most.
+- Description: the sections of `.github/pull_request_template.md`, in order: `Summary`, `After merge` (only when there are manual steps), `Test plan`.
+- One task per pull request.
+
 ## Code style
 
 No automated linter or formatter is configured. Follow the existing style in `tbi.py`: PEP 8 conventions, type hints on function signatures, and a module-level docstring.

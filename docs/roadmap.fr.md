@@ -23,3 +23,4 @@ Deux autres limitations documentées sont des contraintes propres à la platefor
 - [x] CI-001 - Merger directement la PR de changelog quand l'auto-merge est refusé
 - [x] CI-002 - Épingler chaque GitHub Action sur sa majeure actuelle par SHA de commit, workflow changelog sur Node 26, aligner la config Dependabot (groupe actions unique)
 - [x] DOCS-001 - Rédiger le contexte produit, badge Python sur 3.14+
+- [x] CHORE-002 - Modèle de pull request standard et règle de titre de PR dans CONTRIBUTING
