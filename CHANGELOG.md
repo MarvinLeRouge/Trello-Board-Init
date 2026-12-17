@@ -56,4 +56,6 @@ All notable changes to this project are documented in this file.
 - Bump actions/setup-node from 4 to 7
 - Update CHANGELOG.md (#20)
 - Bump pyyaml
+- Update CHANGELOG.md (#25)
+- Adopt the standard pull request template (CHORE-002)
 
