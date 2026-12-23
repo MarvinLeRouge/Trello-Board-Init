@@ -59,4 +59,6 @@ All notable changes to this project are documented in this file.
 - Update CHANGELOG.md (#25)
 - Adopt the standard pull request template (CHORE-002)
 - Bump actions/setup-node
+- Update CHANGELOG.md (#28)
+- Wait 7 days before proposing new versions (CHORE-003)
 

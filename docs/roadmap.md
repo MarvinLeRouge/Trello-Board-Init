@@ -24,3 +24,4 @@ Two other documented limitations are constraints of the Trello platform itself, 
 - [x] CI-002 - Pin every GitHub Action to its current major by commit SHA, changelog workflow on Node 26, align the Dependabot config (single actions group)
 - [x] DOCS-001 - Write the product context, Python badge on 3.14+
 - [x] CHORE-002 - Standard pull request template and PR title rule in CONTRIBUTING
+- [x] CHORE-003 - Dependabot waits 7 days before proposing a newly published version (`cooldown` on every ecosystem), against malicious or unstable releases pulled in on day one; security updates are not delayed
