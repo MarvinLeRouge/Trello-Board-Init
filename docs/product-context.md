@@ -17,7 +17,7 @@ A single developer turning their own Markdown plan into a Trello board, from the
 | Term | Meaning |
 |---|---|
 | `task file` | The Markdown file describing labels (header) and tasks (cards), see the [user guide](guides/user_guide.md) |
-| `Backlog` | The `📥 Backlog` list where every card is created; the other default lists are `📅 This week`, `🔄 In progress`, `✅ Done` |
+| `Backlog` | The `📥 Backlog` list where every card is created; the other default lists are `📅 Cette semaine`, `🔄 En cours`, `✅ Done` |
 | `dry run` | Automatic preview of every action, followed by an interactive confirmation |
 | `label coherence check` | Verification that every label used by a task is declared in the header, with an automatic fix of the file |
 

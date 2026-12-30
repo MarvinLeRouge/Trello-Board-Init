@@ -17,7 +17,7 @@ Un seul développeur qui transforme son propre plan Markdown en board Trello, en
 | Terme | Sens |
 |---|---|
 | `task file` | Le fichier Markdown qui décrit les labels (en-tête) et les tâches (cartes), voir le [guide utilisateur](guides/user_guide.fr.md) |
-| `Backlog` | La liste `📥 Backlog` où toutes les cartes sont créées ; les autres listes par défaut sont `📅 This week`, `🔄 In progress`, `✅ Done` |
+| `Backlog` | La liste `📥 Backlog` où toutes les cartes sont créées ; les autres listes par défaut sont `📅 Cette semaine`, `🔄 En cours`, `✅ Done` |
 | `dry run` | Aperçu automatique de chaque action, suivi d'une confirmation interactive |
 | `label coherence check` | Vérification que chaque label utilisé par une tâche est déclaré dans l'en-tête, avec correction automatique du fichier |
 
