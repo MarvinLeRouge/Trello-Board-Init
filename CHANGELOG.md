@@ -34,6 +34,7 @@ All notable changes to this project are documented in this file.
 - Align readme tagline with repository description
 - Write the product context (DOCS-001)
 - Align introduction with the portfolio
+- Align sections with the portfolio
 
 ### Features
 

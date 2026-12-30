@@ -20,7 +20,7 @@ uv sync
 
 ## Lancer les tests
 
-Il n'y a pas de suite de tests automatisés. Voir la section [Choix techniques](../../../README.fr.md#choix-techniques) du README pour la raison : c'est un outil CLI local sans logique métier complexe, et le coût de mise en place serait disproportionné par rapport à la valeur apportée. Testez manuellement l'option `--dry-run` sur un board Trello réel ou jetable avant de soumettre une modification.
+Il n'y a pas de suite de tests automatisés. Voir la section [Choix techniques](../../../README.fr.md#-choix-techniques) du README pour la raison : c'est un outil CLI local sans logique métier complexe, et le coût de mise en place serait disproportionné par rapport à la valeur apportée. Testez manuellement l'option `--dry-run` sur un board Trello réel ou jetable avant de soumettre une modification.
 
 ## Déroulement
 

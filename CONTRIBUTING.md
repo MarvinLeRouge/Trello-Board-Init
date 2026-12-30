@@ -20,7 +20,7 @@ uv sync
 
 ## Running tests
 
-There is no automated test suite. See [Technical choices](README.md#technical-choices) in the README for why: this is a local CLI tool with no complex business logic, and the setup cost would be disproportionate to the value delivered. Manually exercise the `--dry-run` flag against a real or throwaway Trello board before submitting a change.
+There is no automated test suite. See [Technical choices](README.md#-technical-choices) in the README for why: this is a local CLI tool with no complex business logic, and the setup cost would be disproportionate to the value delivered. Manually exercise the `--dry-run` flag against a real or throwaway Trello board before submitting a change.
 
 ## Workflow
 
