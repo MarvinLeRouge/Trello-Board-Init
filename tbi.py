@@ -166,19 +166,25 @@ class TrelloClient:
     BASE = "https://api.trello.com/1"
 
     def __init__(self, api_key: str, token: str, logger: logging.Logger, dry_run: bool = False):
-        self.auth = {"key": api_key, "token": token}
+        # Never in the URL: requests puts it in its error messages, which are logged
+        self.authorization = f'OAuth oauth_consumer_key="{api_key}", oauth_token="{token}"'
         self.logger = logger
         self.dry_run = dry_run
 
+    def _authorize(self, request: requests.PreparedRequest) -> requests.PreparedRequest:
+        """Set the credentials through `auth=`: a plain header would be replaced by ~/.netrc."""
+        request.headers["Authorization"] = self.authorization
+        return request
+
     def _get(self, path: str, params: dict = None) -> dict | list:
-        r = requests.get(f"{self.BASE}{path}", params={**(params or {}), **self.auth})
+        r = requests.get(f"{self.BASE}{path}", params=params, auth=self._authorize)
         r.raise_for_status()
         return r.json()
 
     def _post(self, path: str, data: dict = None) -> dict:
         if self.dry_run:
             return {}
-        r = requests.post(f"{self.BASE}{path}", params=self.auth, json=data or {})
+        r = requests.post(f"{self.BASE}{path}", auth=self._authorize, json=data or {})
         r.raise_for_status()
         return r.json()
 
@@ -207,7 +213,7 @@ class TrelloClient:
     def delete_label(self, label_id: str) -> None:
         if self.dry_run:
             return
-        r = requests.delete(f"{self.BASE}/labels/{label_id}", params=self.auth)
+        r = requests.delete(f"{self.BASE}/labels/{label_id}", auth=self._authorize)
         r.raise_for_status()
 
     def get_cards(self, list_id: str) -> list[dict]:
@@ -492,6 +498,10 @@ def main():
     token = os.getenv("TRELLO_TOKEN")
     if not api_key or not token:
         print("❌ TRELLO_API_KEY and TRELLO_TOKEN must be set in .env")
+        sys.exit(1)
+    # HTTP errors quote a malformed header in full, credentials included
+    if not all(value.isascii() and value.isprintable() for value in (api_key, token)):
+        print("❌ TRELLO_API_KEY or TRELLO_TOKEN contains invalid characters (line break, accent...)")
         sys.exit(1)
 
     log_filename = f"tbi_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
