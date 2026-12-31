@@ -25,6 +25,7 @@ Thumbs.db
 *.pyo
 *.pyd
 *.pytest_cache/
+.coverage
 .mypy_cache/
 .cache/
 .venv/

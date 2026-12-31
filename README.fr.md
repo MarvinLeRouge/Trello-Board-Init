@@ -36,6 +36,7 @@ Importe automatiquement une todo list au format Markdown dans un board Trello, e
 - **Client de l'API Trello** : requests
 - **Front matter Markdown** : PyYAML
 - **Configuration** : python-dotenv
+- **Tests** : pytest, pytest-cov
 
 ---
 
@@ -49,6 +50,7 @@ Trello-Board-Init/
 ├── .env.example           # Modèle de configuration
 ├── .env                   # Credentials (non versionné)
 ├── .gitignore
+├── tests/                 # Tests automatisés (pytest)
 ├── logs/                  # Fichiers de log (non versionnés)
 └── src/                   # Répertoire recommandé pour vos fichiers .md
     └── example_tasks.md   # Fichier exemple (seul fichier src versionné)
@@ -72,7 +74,7 @@ src/*
 
 ## 💭 Choix techniques
 
-Pas de CI ni de tests automatisés : outil CLI local sans logique métier complexe, le coût de mise en place serait disproportionné par rapport à la valeur apportée.
+Les tests exécutent le vrai code d'import face à une API Trello simulée en mémoire : ni accès réseau, ni compte Trello nécessaire. GitHub Actions les lance sur chaque pull request visant `main`, avec un minimum de 85 % de couverture, et recherche les vulnérabilités connues dans les dépendances.
 
 ---
 

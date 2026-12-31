@@ -65,3 +65,7 @@ All notable changes to this project are documented in this file.
 - Update CHANGELOG.md (#28)
 - Wait 7 days before proposing new versions (CHORE-003)
 
+### Testing
+
+- Add a pytest suite and a blocking CI workflow
+

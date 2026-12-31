@@ -88,7 +88,6 @@ def test_main_rejects_malformed_credentials_without_printing_them(
     tasks.write_text("---\nboard: Board\n---\n\n---\ntitle: Card\n---\nContent\n")
     (tmp_path / "logs").mkdir()
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(tbi, "load_dotenv", lambda: None)
     monkeypatch.setenv("TRELLO_API_KEY", API_KEY)
     monkeypatch.setenv("TRELLO_TOKEN", bad_token)
     monkeypatch.setattr("sys.argv", ["tbi.py", str(tasks), "--dry-run"])
