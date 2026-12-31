@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file.
 ### Bug Fixes
 
 - Added local python version
+- Keep Trello credentials out of URLs and logs
 
 ### CI
 
