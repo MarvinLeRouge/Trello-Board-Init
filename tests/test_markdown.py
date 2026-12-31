@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tbi import check_and_fix_labels, parse_markdown
+from trello_board_init.markdown import check_and_fix_labels, parse_markdown
 
 LOGGER = logging.getLogger("test")
 

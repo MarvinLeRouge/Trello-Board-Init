@@ -30,7 +30,7 @@ pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.coverage.run]
-source = ["tbi"]
+source = ["tbi", "trello_board_init"]
 
 [tool.coverage.report]
 fail_under = 85
@@ -42,7 +42,7 @@ line-length = 100
 target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "BLE"]
+select = ["E", "F", "I", "UP", "B", "BLE", "C901"]
 
 [tool.mypy]
 python_version = "3.14"

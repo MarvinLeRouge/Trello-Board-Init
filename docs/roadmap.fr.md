@@ -30,5 +30,5 @@ Deux autres limitations documentées sont des contraintes propres à la platefor
 - [x] FIX-001 - Envoyer les identifiants Trello dans l'en-tête `Authorization`, pour que les erreurs de l'API n'écrivent plus la clé et le token dans la console et les logs
 - [x] TEST-001 - Ajouter une suite de tests pytest et un workflow de CI bloquant sous 85 % de couverture
 - [x] CHORE-004 - Ajouter ruff et mypy dans un hook pre-commit et dans la CI, corriger les violations existantes, régler le délai uv sur les nouvelles versions
-- [ ] REFACTOR-001 - Découper `tbi.py` en modules ciblés, décomposer `run()` et documenter l'architecture
+- [x] REFACTOR-001 - Découper `tbi.py` en modules ciblés, décomposer `run()` et documenter l'architecture
 - [x] FIX-002 - Parseur Markdown : garder les lignes horizontales dans le contenu des cartes, accepter un champ `labels:` vide et les antislashs dans les noms de labels

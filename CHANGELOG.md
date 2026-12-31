@@ -67,6 +67,10 @@ All notable changes to this project are documented in this file.
 - Wait 7 days before proposing new versions (CHORE-003)
 - Add ruff, mypy, pre-commit and a uv cooldown
 
+### Refactor
+
+- Split tbi.py into focused modules
+
 ### Testing
 
 - Add a pytest suite and a blocking CI workflow
