@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file.
 
 - Added local python version
 - Keep Trello credentials out of URLs and logs
+- Keep horizontal rules and accept empty labels in cards
 
 ### CI
 

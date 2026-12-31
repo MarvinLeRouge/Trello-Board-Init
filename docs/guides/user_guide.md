@@ -51,6 +51,8 @@ Free-form description in Markdown.
 You can write lists, **bold text**, links, code blocks, etc.
 ```
 
+A `---` line inside a description is kept as a horizontal rule. Leave a blank line after it: a block between two `---` lines that contains a `title:` or `labels:` field, with no blank line next to the `---` lines, is read as a new card.
+
 ### Full example
 
 ```markdown
