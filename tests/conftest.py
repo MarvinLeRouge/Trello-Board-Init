@@ -40,6 +40,7 @@ class FakeTrello:
         self.labels: list[dict] = []
         self.cards: list[dict] = []
         self.failing: set[tuple[str, str]] = set()
+        self.answers: dict[tuple[str, str], object] = {}
         self.writes: list[tuple[str, str]] = []
 
     def handle(self, method: str, path: str, fields: list[str], body: dict) -> tuple[int, object]:
@@ -49,13 +50,17 @@ class FakeTrello:
             self.writes.append((method, resource))
         if (method, resource) in self.failing:
             return 500, None
+        if (method, resource) in self.answers:
+            return 200, self.answers[method, resource]
         collection: list[dict] = getattr(self, resource)
         if method == "GET" and len(parts) == 2:
             found = next((item for item in collection if item["id"] == parts[1]), None)
             return (200, found) if found else (404, None)
         if method == "GET":
             parent_key = {"boards": "idBoard", "lists": "idList"}.get(parts[0])
-            children = [item for item in collection if not parent_key or item[parent_key] == parts[1]]
+            children = [
+                item for item in collection if not parent_key or item[parent_key] == parts[1]
+            ]
             # Like Trello, return only the requested fields
             return 200, [{key: item.get(key) for key in ("id", *fields)} for item in children]
         if method == "DELETE":

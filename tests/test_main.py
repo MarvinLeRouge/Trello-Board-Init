@@ -3,9 +3,9 @@
 from pathlib import Path
 
 import pytest
+from conftest import FakeTrello
 
 import tbi
-from conftest import FakeTrello
 
 
 @pytest.fixture
@@ -25,7 +25,9 @@ def cli(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, trello: FakeTrello, tas
         monkeypatch.setattr("sys.argv", ["tbi.py", *arguments])
         with pytest.raises(SystemExit) as exit_info:
             tbi.main()
-        return exit_info.value.code
+        code = exit_info.value.code
+        assert isinstance(code, int)
+        return code
 
     return call
 

@@ -10,6 +10,7 @@ Usage:
 """
 
 from __future__ import annotations
+
 import argparse
 import logging
 import os
@@ -18,6 +19,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import requests
 import yaml
@@ -26,20 +28,30 @@ from dotenv import load_dotenv
 DEFAULT_LISTS = ["📥 Backlog", "📅 Cette semaine", "🔄 En cours", "✅ Done"]
 BACKLOG_NAME = DEFAULT_LISTS[0]
 TRELLO_COLORS = [
-    "green", "yellow", "orange", "red", "purple",
-    "blue", "sky", "lime", "pink", "black"
+    "green",
+    "yellow",
+    "orange",
+    "red",
+    "purple",
+    "blue",
+    "sky",
+    "lime",
+    "pink",
+    "black",
 ]
-VALID_COLORS = set(TRELLO_COLORS)
 
 # ---------------------------------------------------------------------------
 # Logging setup
 # ---------------------------------------------------------------------------
 
+
 def setup_logging(log_path: Path) -> logging.Logger:
     logger = logging.getLogger("trello_import")
     logger.setLevel(logging.DEBUG)
 
-    fmt = logging.Formatter("%(asctime)s  %(levelname)-8s  %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+    fmt = logging.Formatter(
+        "%(asctime)s  %(levelname)-8s  %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+    )
 
     ch = logging.StreamHandler()
     ch.setLevel(logging.INFO)
@@ -91,38 +103,57 @@ def parse_markdown(filepath: Path) -> tuple[dict, list[dict]]:
         raise ValueError("No global YAML front matter found at the top of the file.")
 
     header = yaml.safe_load(match.group(1))
+    if not isinstance(header, dict):
+        raise ValueError("The global header must contain 'field: value' lines.")
+    # YAML reads some values as dates or numbers, which the API client cannot send
+    if header.get("board") is not None:
+        header["board"] = str(header["board"])
     if not isinstance(header.get("labels"), list):
         header["labels"] = []
-    def normalize_labels(raw):
+
+    def normalize_labels(raw: list) -> list[dict]:
         result = []
-        for l in raw:
-            if isinstance(l, dict):
-                result.append({"name": str(l.get("name", "")).strip(), "color": l.get("color")})
-            elif isinstance(l, str) and l.startswith("{"):
+        for label in raw:
+            if isinstance(label, dict):
+                color = label.get("color")
+                result.append(
+                    {
+                        "name": str(label.get("name", "")).strip(),
+                        "color": str(color) if color else None,
+                    }
+                )
+            elif isinstance(label, str) and label.startswith("{"):
                 # Cas corrompu — ignorer silencieusement ou logger un warning
                 continue
             else:
-                result.append({"name": str(l).strip(), "color": None})
+                result.append({"name": str(label).strip(), "color": None})
         return result
 
     header["labels"] = normalize_labels(header["labels"])
-    rest = raw[match.end():].strip()
+    rest = raw[match.end() :].strip()
 
     # Extract individual cards
     headers = list(CARD_HEADER_RE.finditer(rest))
     ends = [m.start() for m in headers[1:]] + [len(rest)]
     cards = []
-    for m, end in zip(headers, ends):
+    for m, end in zip(headers, ends, strict=False):
         meta = yaml.safe_load(m.group(1))
-        content = rest[m.end():end].strip()
-        if not meta or not meta.get("title"):
+        content = rest[m.end() : end].strip()
+        if not isinstance(meta, dict):
+            raise ValueError(f"Invalid card header: {meta!r}")
+        if not meta.get("title"):
             continue
-        labels = [str(l).strip() for l in meta.get("labels") or []]
-        cards.append({
-            "title": str(meta["title"]).strip(),
-            "labels": labels,
-            "content": content,
-        })
+        card_labels = meta.get("labels") or []
+        if not isinstance(card_labels, list):
+            raise ValueError(f"The labels of card '{meta['title']}' must be a list.")
+        labels = [str(label).strip() for label in card_labels]
+        cards.append(
+            {
+                "title": str(meta["title"]).strip(),
+                "labels": labels,
+                "content": content,
+            }
+        )
 
     return header, cards
 
@@ -131,13 +162,16 @@ def parse_markdown(filepath: Path) -> tuple[dict, list[dict]]:
 # Coherence check + auto-fix
 # ---------------------------------------------------------------------------
 
-def check_and_fix_labels(filepath: Path, header: dict, cards: list[dict], logger: logging.Logger) -> dict:
+
+def check_and_fix_labels(
+    filepath: Path, header: dict, cards: list[dict], logger: logging.Logger
+) -> dict:
     """
     Collect all labels used in cards.
     If any are missing from the header, add them and rewrite the file.
     Returns updated header.
     """
-    declared_names = {l["name"] for l in header["labels"]}
+    declared_names = {label["name"] for label in header["labels"]}
     used_names = set()
     for card in cards:
         used_names.update(card["labels"])
@@ -155,11 +189,11 @@ def check_and_fix_labels(filepath: Path, header: dict, cards: list[dict], logger
 
     # Sérialiser proprement : string si pas de couleur, dict imbriqué si couleur
     serialized_labels = []
-    for l in header["labels"]:
-        if l.get("color"):
-            serialized_labels.append({"name": l["name"], "color": l["color"]})
+    for label in header["labels"]:
+        if label.get("color"):
+            serialized_labels.append({"name": label["name"], "color": label["color"]})
         else:
-            serialized_labels.append(l["name"])
+            serialized_labels.append(label["name"])
 
     raw = filepath.read_text(encoding="utf-8")
     new_header_yaml = yaml.dump(
@@ -174,9 +208,11 @@ def check_and_fix_labels(filepath: Path, header: dict, cards: list[dict], logger
 
     return header
 
+
 # ---------------------------------------------------------------------------
 # Trello API client
 # ---------------------------------------------------------------------------
+
 
 class TrelloClient:
     BASE = "https://api.trello.com/1"
@@ -192,29 +228,42 @@ class TrelloClient:
         request.headers["Authorization"] = self.authorization
         return request
 
-    def _get(self, path: str, params: dict = None) -> dict | list:
+    @staticmethod
+    def _checked(item: Any, *fields: str) -> dict:
+        """Reject an answer without the expected fields as an API error."""
+        if not isinstance(item, dict) or any(field not in item for field in fields):
+            raise requests.RequestException("unexpected answer from Trello")
+        return item
+
+    def _get_items(self, path: str, fields: str) -> list[dict]:
+        items = self._get(path, {"fields": fields})
+        if not isinstance(items, list):
+            raise requests.RequestException("unexpected answer from Trello")
+        return [self._checked(item, "id", "name") for item in items]
+
+    def _get(self, path: str, params: dict) -> Any:
         r = requests.get(f"{self.BASE}{path}", params=params, auth=self._authorize)
         r.raise_for_status()
         return r.json()
 
-    def _post(self, path: str, data: dict = None) -> dict:
+    def _post(self, path: str, data: dict) -> dict:
         if self.dry_run:
             return {}
-        r = requests.post(f"{self.BASE}{path}", auth=self._authorize, json=data or {})
+        r = requests.post(f"{self.BASE}{path}", auth=self._authorize, json=data)
         r.raise_for_status()
-        return r.json()
+        return self._checked(r.json(), "id")
 
     def get_boards(self) -> list[dict]:
-        return self._get("/members/me/boards", {"fields": "id,name,closed"})
+        return self._get_items("/members/me/boards", "id,name,closed")
 
     def get_board(self, board_id: str) -> dict:
-        return self._get(f"/boards/{board_id}", {"fields": "id,name"})
+        return self._checked(self._get(f"/boards/{board_id}", {"fields": "id,name"}), "id")
 
     def create_board(self, name: str) -> dict:
         return self._post("/boards/", {"name": name, "defaultLists": "false"})
 
     def get_lists(self, board_id: str) -> list[dict]:
-        return self._get(f"/boards/{board_id}/lists", {"fields": "id,name"})
+        return self._get_items(f"/boards/{board_id}/lists", "id,name")
 
     def create_list(self, board_id: str, name: str) -> dict:
         return self._post("/lists", {"name": name, "idBoard": board_id})
@@ -224,7 +273,7 @@ class TrelloClient:
 
     # Et get_labels : ajouter "color" dans les fields
     def get_labels(self, board_id: str) -> list[dict]:
-        return self._get(f"/boards/{board_id}/labels", {"fields": "id,name,color"})
+        return self._get_items(f"/boards/{board_id}/labels", "id,name,color")
 
     def delete_label(self, label_id: str) -> None:
         if self.dry_run:
@@ -233,20 +282,24 @@ class TrelloClient:
         r.raise_for_status()
 
     def get_cards(self, list_id: str) -> list[dict]:
-        return self._get(f"/lists/{list_id}/cards", {"fields": "id,name"})
+        return self._get_items(f"/lists/{list_id}/cards", "id,name")
 
     def create_card(self, list_id: str, title: str, desc: str, label_ids: list[str]) -> dict:
-        return self._post("/cards", {
-            "name": title,
-            "desc": desc,
-            "idList": list_id,
-            "idLabels": label_ids,
-        })
+        return self._post(
+            "/cards",
+            {
+                "name": title,
+                "desc": desc,
+                "idList": list_id,
+                "idLabels": label_ids,
+            },
+        )
 
 
 # ---------------------------------------------------------------------------
 # Core logic
 # ---------------------------------------------------------------------------
+
 
 def run(
     filepath: Path,
@@ -258,8 +311,8 @@ def run(
     logger: logging.Logger,
 ) -> bool:
     start = time.time()
+    board_status = None
     stats = {
-        "board": None,
         "labels_created": 0,
         "labels_existing": 0,
         "cards_created": 0,
@@ -277,7 +330,7 @@ def run(
     logger.info(f"{prefix}Passe 0 — Parsing & validation")
     try:
         header, cards = parse_markdown(filepath)
-    except Exception as e:
+    except (OSError, ValueError, yaml.YAMLError) as e:
         logger.error(f"❌ Failed to parse markdown: {e}")
         return False
 
@@ -315,39 +368,38 @@ def run(
             board = client.get_board(board_id_override)
             board_id = board["id"]
             logger.info(f"✅ Using existing board '{board.get('name')}' (--board-id)")
-            stats["board"] = "existing (--board-id)"
-        except Exception as e:
+            board_status = "existing (--board-id)"
+        except requests.RequestException as e:
             logger.error(f"❌ Cannot fetch board {board_id_override}: {e}")
             return False
     else:
         board_name = header["board"]
         try:
             existing_boards = client.get_boards()
-        except Exception as e:
+        except requests.RequestException as e:
             logger.error(f"❌ Cannot fetch boards: {e}")
             return False
 
         existing = next(
-            (b for b in existing_boards if b["name"] == board_name and not b.get("closed")),
-            None
+            (b for b in existing_boards if b["name"] == board_name and not b.get("closed")), None
         )
 
         if existing:
             board_id = existing["id"]
             logger.info(f"✅ Board '{board_name}' already exists — reusing.")
-            stats["board"] = "existing"
+            board_status = "existing"
         else:
             if dry_run:
                 board_id = "DRY_RUN_BOARD_ID"
                 logger.info(f"[DRY-RUN] 🏗️  Would create board '{board_name}'")
-                stats["board"] = "would be created"
+                board_status = "would be created"
             else:
                 try:
                     board = client.create_board(board_name)
                     board_id = board["id"]
                     logger.info(f"🏗️  Board '{board_name}' created.")
-                    stats["board"] = "created"
-                except Exception as e:
+                    board_status = "created"
+                except requests.RequestException as e:
                     logger.error(f"❌ Failed to create board: {e}")
                     return False
 
@@ -358,7 +410,7 @@ def run(
     else:
         try:
             existing_lists = client.get_lists(board_id)
-            existing_names = {l["name"]: l["id"] for l in existing_lists}
+            existing_names = {item["name"]: item["id"] for item in existing_lists}
 
             for list_name in reversed(DEFAULT_LISTS):
                 if list_name not in existing_names:
@@ -369,12 +421,12 @@ def run(
                     logger.info(f"✅ List '{list_name}' already exists.")
 
             list_id = existing_names[BACKLOG_NAME]
-        except Exception as e:
+        except requests.RequestException as e:
             logger.error(f"❌ Failed to get/create lists: {e}")
             return False
-        
+
     # Passe 1.5 — Nettoyage des labels par défaut (board neuf uniquement)
-    if not dry_run and stats["board"] == "created":
+    if not dry_run and board_status == "created":
         logger.info("Passe 1.5 — Cleaning default board labels")
         try:
             default_labels = client.get_labels(board_id)
@@ -382,7 +434,7 @@ def run(
                 if not dl.get("name"):  # labels vides = labels par défaut Trello
                     client.delete_label(dl["id"])
                     logger.info(f"🗑️  Deleted default empty label '{dl['id']}'")
-        except Exception as e:
+        except requests.RequestException as e:
             logger.warning(f"⚠️  Could not clean default labels: {e}")
 
     # --- Passe 2: Labels ---
@@ -401,12 +453,12 @@ def run(
     else:
         try:
             existing_labels = client.get_labels(board_id)
-        except Exception as e:
+        except requests.RequestException as e:
             logger.error(f"❌ Cannot fetch labels: {e}")
             return False
 
-        existing_map = {l["name"]: l for l in existing_labels if l.get("name")}
-        existing_color_map = {l["name"]: l.get("color") for l in existing_labels if l.get("name")}
+        existing_map = {label["name"]: label for label in existing_labels if label.get("name")}
+        existing_color_map = {name: label.get("color") for name, label in existing_map.items()}
 
         color_index = 0
         for label in header["labels"]:
@@ -422,7 +474,9 @@ def run(
 
             if name in existing_map:
                 label_map[name] = existing_map[name]["id"]
-                logger.info(f"✅ Label '{name}' already exists (color: {existing_map[name].get('color')}).")
+                logger.info(
+                    f"✅ Label '{name}' already exists (color: {existing_color_map[name]})."
+                )
                 stats["labels_existing"] += 1
             else:
                 try:
@@ -430,7 +484,7 @@ def run(
                     label_map[name] = new_label["id"]
                     logger.info(f"➕ Label '{name}' created (color: {color}).")
                     stats["labels_created"] += 1
-                except Exception as e:
+                except requests.RequestException as e:
                     logger.error(f"❌ Failed to create label '{name}': {e}")
                     stats["errors"] += 1
 
@@ -447,7 +501,7 @@ def run(
         # Idempotence: check for existing cards BEFORE creating anything
         try:
             existing_cards = client.get_cards(list_id)
-        except Exception as e:
+        except requests.RequestException as e:
             logger.error(f"❌ Cannot fetch existing cards: {e}")
             return False
 
@@ -462,12 +516,12 @@ def run(
             return False
 
         for i, card in enumerate(cards, 1):
-            label_ids = [label_map[l] for l in card["labels"] if l in label_map]
+            label_ids = [label_map[name] for name in card["labels"] if name in label_map]
             try:
                 client.create_card(list_id, card["title"], card["content"], label_ids)
                 logger.info(f"✅ Card {i}/{len(cards)} '{card['title']}' created.")
                 stats["cards_created"] += 1
-            except Exception as e:
+            except requests.RequestException as e:
                 logger.error(f"❌ Card {i}/{len(cards)} '{card['title']}' failed: {e}")
                 stats["errors"] += 1
 
@@ -477,7 +531,7 @@ def run(
     logger.info("=" * 60)
     logger.info(f"{prefix}RÉSUMÉ")
     logger.info("=" * 60)
-    logger.info(f"  Board             : {stats['board'] or '(dry-run)'}")
+    logger.info(f"  Board             : {board_status or '(dry-run)'}")
     if not dry_run:
         logger.info(f"  Labels créés      : {stats['labels_created']}")
         logger.info(f"  Labels existants  : {stats['labels_existing']}")
@@ -497,12 +551,19 @@ def run(
 # Entry point
 # ---------------------------------------------------------------------------
 
-def main():
+
+def main() -> None:
     parser = argparse.ArgumentParser(description="Import a Markdown todo list into Trello.")
     parser.add_argument("file", type=Path, help="Path to the markdown file")
-    parser.add_argument("--dry-run", action="store_true", help="Validate only, do not create anything")
-    parser.add_argument("--force", action="store_true", help="Skip confirmation prompt after dry-run")
-    parser.add_argument("--board-id", dest="board_id", default=None, help="Use an existing Trello board ID")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Validate only, do not create anything"
+    )
+    parser.add_argument(
+        "--force", action="store_true", help="Skip confirmation prompt after dry-run"
+    )
+    parser.add_argument(
+        "--board-id", dest="board_id", default=None, help="Use an existing Trello board ID"
+    )
     args = parser.parse_args()
 
     if not args.file.exists():
@@ -517,7 +578,9 @@ def main():
         sys.exit(1)
     # HTTP errors quote a malformed header in full, credentials included
     if not all(value.isascii() and value.isprintable() for value in (api_key, token)):
-        print("❌ TRELLO_API_KEY or TRELLO_TOKEN contains invalid characters (line break, accent...)")
+        print(
+            "❌ TRELLO_API_KEY or TRELLO_TOKEN contains invalid characters (line break, accent...)"
+        )
         sys.exit(1)
 
     log_filename = f"tbi_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"

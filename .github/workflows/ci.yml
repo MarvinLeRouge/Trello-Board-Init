@@ -16,6 +16,29 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Format check (ruff)
+        run: uv run ruff format --check .
+
+      - name: Type check (mypy)
+        run: uv run mypy .
+
   test:
     name: Test
     runs-on: ubuntu-latest
@@ -50,7 +73,7 @@ jobs:
   ci-status:
     name: CI status
     if: always()
-    needs: [test, security]
+    needs: [lint, test, security]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any required job failed or was cancelled
