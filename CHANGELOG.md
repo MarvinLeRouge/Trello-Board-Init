@@ -66,6 +66,8 @@ All notable changes to this project are documented in this file.
 - Update CHANGELOG.md (#28)
 - Wait 7 days before proposing new versions (CHORE-003)
 - Add ruff, mypy, pre-commit and a uv cooldown
+- Bump peter-evans/create-pull-request
+- Bump pyyaml
 
 ### Refactor
 
