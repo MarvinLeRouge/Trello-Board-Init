@@ -59,6 +59,21 @@ def setup_logging(log_path: Path) -> logging.Logger:
 # ---------------------------------------------------------------------------
 
 FRONT_MATTER_RE = re.compile(r"^---\s*\n(.*?)\n---", re.DOTALL)
+# A block between two "---" lines is a card header only if it has a title or labels field
+# and no blank line next to its "---" lines: any other "---" is a horizontal rule,
+# kept in the card content
+CARD_HEADER_RE = re.compile(
+    r"""
+    ^---[ \t]*\n
+    (?=[ \t]*\S)                                  # no blank line after the opening
+    (?=(?:(?!---[ \t]*$).*\n)*?                   # a title or labels field, quoted or not
+       [ \t{"']*(?:title|labels)["']?[ \t]*:)
+    ((?:(?!---[ \t]*$).*\n)*                      # the YAML block
+       (?!---[ \t]*$)(?=[ \t]*\S).*\n)           # no blank line before the closing
+    ---[ \t]*$
+    """,
+    re.MULTILINE | re.VERBOSE,
+)
 
 
 def parse_markdown(filepath: Path) -> tuple[dict, list[dict]]:
@@ -94,14 +109,15 @@ def parse_markdown(filepath: Path) -> tuple[dict, list[dict]]:
     rest = raw[match.end():].strip()
 
     # Extract individual cards
-    card_pattern = re.compile(r"---\s*\n(.*?)\n---\s*\n(.*?)(?=\n---|\Z)", re.DOTALL)
+    headers = list(CARD_HEADER_RE.finditer(rest))
+    ends = [m.start() for m in headers[1:]] + [len(rest)]
     cards = []
-    for m in card_pattern.finditer(rest):
+    for m, end in zip(headers, ends):
         meta = yaml.safe_load(m.group(1))
-        content = m.group(2).strip()
+        content = rest[m.end():end].strip()
         if not meta or not meta.get("title"):
             continue
-        labels = [str(l).strip() for l in meta.get("labels", [])]
+        labels = [str(l).strip() for l in meta.get("labels") or []]
         cards.append({
             "title": str(meta["title"]).strip(),
             "labels": labels,
@@ -152,7 +168,7 @@ def check_and_fix_labels(filepath: Path, header: dict, cards: list[dict], logger
         allow_unicode=True,
     ).strip()
     new_front = f"---\n{new_header_yaml}\n---"
-    updated = FRONT_MATTER_RE.sub(new_front, raw, count=1)
+    updated = FRONT_MATTER_RE.sub(lambda _: new_front, raw, count=1)
     filepath.write_text(updated, encoding="utf-8")
     logger.info(f"   → File updated. Added labels: {sorted(missing)}")
 

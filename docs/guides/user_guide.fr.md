@@ -51,6 +51,8 @@ Description longue et libre en Markdown.
 On peut écrire des listes, du **gras**, des liens, des blocs de code, etc.
 ```
 
+Une ligne `---` dans une description est conservée comme ligne horizontale. Laisser une ligne vide après elle : un bloc entre deux lignes `---` qui contient un champ `title:` ou `labels:`, sans ligne vide contre les lignes `---`, est lu comme une nouvelle carte.
+
 ### Exemple complet
 
 ```markdown
