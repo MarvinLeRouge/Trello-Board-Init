@@ -28,6 +28,6 @@ Two other documented limitations are constraints of the Trello platform itself, 
 - [x] DOCS-002 - Align the README introduction with the other portfolio projects (language menu, title, tagline, stack and quality badges, Concept)
 - [x] DOCS-003 - Align the README sections with the other portfolio projects (names, order, one pictogram per section), add the run command and correct the default list names in the docs
 - [x] FIX-001 - Send the Trello credentials in the `Authorization` header, so that API errors no longer write the key and the token to the console and the logs
-- [ ] TEST-001 - Add a pytest suite and a CI workflow that blocks below 85% coverage
+- [x] TEST-001 - Add a pytest suite and a CI workflow that blocks below 85% coverage
 - [ ] CHORE-004 - Add ruff and mypy to a pre-commit hook and to the CI, fix the existing violations, set the uv dependency cooldown
 - [ ] REFACTOR-001 - Split `tbi.py` into focused modules, break down `run()` and document the architecture

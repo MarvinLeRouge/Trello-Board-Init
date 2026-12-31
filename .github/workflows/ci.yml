@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  # Dispatched by changelog.yml on its bot PR: events created with GITHUB_TOKEN do not
+  # trigger pull_request runs, but workflow_dispatch is exempt from that rule
+  workflow_dispatch: {}
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Test (pytest, 85% coverage minimum)
+        run: uv run pytest --cov
+
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: pip-audit (dependency vulnerability scan)
+        run: uv export --locked --format requirements-txt --no-hashes --no-emit-project > /tmp/req.txt && uvx pip-audit -r /tmp/req.txt
+
+  ci-status:
+    name: CI status
+    if: always()
+    needs: [test, security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any required job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

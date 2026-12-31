@@ -10,6 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 jobs:
   changelog:
@@ -50,6 +51,19 @@ jobs:
       - name: Enable auto-merge
         if: steps.cpr.outputs.pull-request-number
         run: gh pr merge --auto --squash --delete-branch "$PR_NUMBER" || gh pr merge --squash --delete-branch "$PR_NUMBER"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+
+      # The PR was pushed with GITHUB_TOKEN, so no pull_request CI run starts on its own.
+      # A dispatched run on the PR branch reports the "CI status" check on the PR head
+      # commit, which lets the auto-merge above complete. Nothing to run if already merged.
+      - name: Run CI on the changelog PR
+        if: steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
+        run: |
+          if [ "$(gh pr view "$PR_NUMBER" --json state --jq .state)" = "OPEN" ]; then
+            gh workflow run ci.yml --ref chore/update-changelog
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}

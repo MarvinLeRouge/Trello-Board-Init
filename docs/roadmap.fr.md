@@ -28,6 +28,6 @@ Deux autres limitations documentées sont des contraintes propres à la platefor
 - [x] DOCS-002 - Aligner l'introduction du README sur les autres projets du portfolio (menu de langue, titre, accroche, badges de stack et de qualité, Concept)
 - [x] DOCS-003 - Aligner les sections du README sur les autres projets du portfolio (noms, ordre, un pictogramme par section), ajouter la commande de lancement et corriger les noms des listes par défaut dans la doc
 - [x] FIX-001 - Envoyer les identifiants Trello dans l'en-tête `Authorization`, pour que les erreurs de l'API n'écrivent plus la clé et le token dans la console et les logs
-- [ ] TEST-001 - Ajouter une suite de tests pytest et un workflow de CI bloquant sous 85 % de couverture
+- [x] TEST-001 - Ajouter une suite de tests pytest et un workflow de CI bloquant sous 85 % de couverture
 - [ ] CHORE-004 - Ajouter ruff et mypy dans un hook pre-commit et dans la CI, corriger les violations existantes, régler le délai uv sur les nouvelles versions
 - [ ] REFACTOR-001 - Découper `tbi.py` en modules ciblés, décomposer `run()` et documenter l'architecture
