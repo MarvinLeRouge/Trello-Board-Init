@@ -45,7 +45,11 @@ Importe automatiquement une todo list au format Markdown dans un board Trello, e
 
 ```
 Trello-Board-Init/
-├── tbi.py                 # Script principal
+├── tbi.py                 # Point d'entrée en ligne de commande
+├── trello_board_init/     # Code de l'import
+│   ├── markdown.py        # Lecture du fichier de tâches et correction des labels
+│   ├── client.py          # Client de l'API Trello
+│   └── importer.py        # Étapes de l'import : board, listes, labels, cartes
 ├── pyproject.toml         # Métadonnées et dépendances du projet
 ├── uv.lock                # Versions des dépendances verrouillées
 ├── .env.example           # Modèle de configuration
@@ -56,6 +60,8 @@ Trello-Board-Init/
 └── src/                   # Répertoire recommandé pour vos fichiers .md
     └── example_tasks.md   # Fichier exemple (seul fichier src versionné)
 ```
+
+Voir [docs/architecture.fr.md](docs/architecture.fr.md) pour le rôle de chaque module, les étapes de l'import et les choix de conception.
 
 Le dossier `src/` est la convention adoptée dans ce projet pour centraliser les fichiers `.md` à traiter. Il n'a aucune valeur fonctionnelle : le script accepte n'importe quel chemin en argument. Vous pouvez stocker vos fichiers ailleurs.
 

@@ -8,7 +8,7 @@ import pytest
 import requests
 
 import tbi
-from tbi import TrelloClient
+from trello_board_init.client import TrelloClient
 
 API_KEY = "fake-api-key"
 TOKEN = "fake-token"

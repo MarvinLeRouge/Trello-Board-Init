@@ -7,7 +7,7 @@ import pytest
 import requests
 from conftest import FakeTrello
 
-from tbi import BACKLOG_NAME, DEFAULT_LISTS, run
+from trello_board_init.importer import BACKLOG_NAME, DEFAULT_LISTS, run
 
 
 def launch(path: Path, dry_run: bool = False, board_id: str | None = None) -> bool:
