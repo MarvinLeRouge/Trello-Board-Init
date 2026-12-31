@@ -18,6 +18,7 @@ Thumbs.db
 *.tsv
 *.sh
 !/build.sh
+!/scripts/*.sh
 
 # Python
 *.egg-info/

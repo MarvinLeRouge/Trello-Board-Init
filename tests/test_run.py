@@ -4,8 +4,9 @@ import logging
 from pathlib import Path
 
 import pytest
-
+import requests
 from conftest import FakeTrello
+
 from tbi import BACKLOG_NAME, DEFAULT_LISTS, run
 
 
@@ -66,9 +67,7 @@ def test_closed_board_with_the_same_name_is_not_reused(
 
 
 @pytest.mark.parametrize("board_exists", [True, False])
-def test_dry_run_writes_nothing(
-    trello: FakeTrello, tasks_file: Path, board_exists: bool
-) -> None:
+def test_dry_run_writes_nothing(trello: FakeTrello, tasks_file: Path, board_exists: bool) -> None:
     if board_exists:
         trello.boards = [{"id": "b1", "name": "My board", "closed": False}]
 
@@ -198,3 +197,98 @@ def test_default_label_cleanup_failure_is_not_fatal(trello: FakeTrello, tasks_fi
     assert launch(tasks_file)
 
     assert len(trello.cards) == 2
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param("---\n\n---\n\n---\ntitle: A\n---\nText\n", id="empty header"),
+        pytest.param('---\nboard: B\n---\n\n---\n"title: A"\n---\nText\n', id="card is text"),
+        pytest.param("---\nboard: B\n---\n\n---\ntitle: A: B\n---\nText\n", id="invalid YAML"),
+        pytest.param(
+            "---\nboard: B\n---\n\n---\ntitle: A\nlabels: 5\n---\nText\n", id="labels is a number"
+        ),
+        pytest.param(
+            "---\nboard: B\n---\n\n---\ntitle: A\nlabels: backend\n---\nText\n", id="labels is text"
+        ),
+    ],
+)
+def test_malformed_file_is_reported_without_a_traceback(
+    trello: FakeTrello, tasks_file: Path, content: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    tasks_file.write_text(content, encoding="utf-8")
+
+    assert not launch(tasks_file)
+
+    assert "Failed to parse markdown" in caplog.text
+
+
+def test_non_utf8_file_is_reported_without_a_traceback(
+    trello: FakeTrello, tasks_file: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    tasks_file.write_bytes("---\nboard: Été\n---\n".encode("latin-1"))
+
+    assert not launch(tasks_file)
+
+    assert "Failed to parse markdown" in caplog.text
+
+
+def test_network_failure_is_reported_without_a_traceback(
+    tasks_file: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def unreachable(self, request, **kwargs):
+        raise requests.ConnectionError("unreachable")
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", unreachable)
+
+    assert not launch(tasks_file)
+
+    assert "Cannot fetch boards" in caplog.text
+
+
+def test_yaml_dates_in_board_and_color_are_sent_as_text(
+    trello: FakeTrello, tasks_file: Path
+) -> None:
+    tasks_file.write_text(
+        "---\nboard: 2026-01-01\nlabels:\n  - name: x\n    color: 2026-01-02\n---\n\n"
+        "---\ntitle: A\nlabels: [x]\n---\nText\n",
+        encoding="utf-8",
+    )
+
+    assert launch(tasks_file)
+
+    assert names(trello.boards) == ["2026-01-01"]
+    assert trello.labels[0]["color"] == "2026-01-02"
+
+
+@pytest.mark.parametrize("answer", [{}, [{}], "text", None])
+@pytest.mark.parametrize(
+    "route", [("GET", "boards"), ("POST", "boards"), ("GET", "lists"), ("POST", "lists")]
+)
+def test_unexpected_answer_stops_the_import_without_a_traceback(
+    trello: FakeTrello, tasks_file: Path, route: tuple[str, str], answer: object
+) -> None:
+    trello.answers = {route: answer}
+
+    assert not launch(tasks_file)
+
+    assert trello.cards == []
+
+
+@pytest.mark.parametrize("answer", [{}, [], None])
+def test_unexpected_label_answer_is_counted_and_cards_are_created(
+    trello: FakeTrello, tasks_file: Path, answer: object
+) -> None:
+    trello.answers = {("POST", "labels"): answer}
+
+    assert not launch(tasks_file)
+
+    assert len(trello.cards) == 2
+
+
+def test_unexpected_board_answer_with_board_id_is_refused(
+    trello: FakeTrello, tasks_file: Path
+) -> None:
+    trello.answers = {("GET", "boards"): {}}
+
+    assert not launch(tasks_file, board_id="b1")

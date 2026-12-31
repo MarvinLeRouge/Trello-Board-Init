@@ -8,7 +8,7 @@ This is primarily a personal project. External contributions (bug reports, fixes
 
 ## Prerequisites
 
-Python 3.14+. [uv](https://github.com/astral-sh/uv) is required for environment and dependency management.
+Python 3.14+. [uv](https://github.com/astral-sh/uv) is required for environment and dependency management, and [gitleaks](https://github.com/gitleaks/gitleaks) for the secret scan of the pre-commit hook.
 
 ## Local setup
 
@@ -16,6 +16,7 @@ Python 3.14+. [uv](https://github.com/astral-sh/uv) is required for environment 
 git clone https://github.com/MarvinLeRouge/Trello-Board-Init.git
 cd Trello-Board-Init
 uv sync
+uv run pre-commit install   # once, sets up the git hooks
 ```
 
 ## Running tests
@@ -69,7 +70,24 @@ Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `style`, `perf`, `ci`
 
 ## Code style
 
-No automated linter or formatter is configured. Follow the existing style in `tbi.py`: PEP 8 conventions, type hints on function signatures, and a module-level docstring.
+[Ruff](https://docs.astral.sh/ruff/) handles linting and formatting, [mypy](https://mypy-lang.org/) type checking. The pre-commit hook and the CI both enforce them:
+
+```bash
+uv run ruff check .
+uv run ruff format .
+uv run mypy .
+```
+
+## Dependencies
+
+uv ignores package versions published less than 7 days ago (`exclude-newer` in `pyproject.toml`), against malicious or unstable releases. For an urgent security fix, lift the delay for that package only:
+
+```toml
+[tool.uv]
+exclude-newer-package = { requests = "0 days" }
+```
+
+Then upgrade it with `uv lock --upgrade-package requests` and commit `uv.lock`. Remove the exception once the 7 days have passed.
 
 ## Code of Conduct
 

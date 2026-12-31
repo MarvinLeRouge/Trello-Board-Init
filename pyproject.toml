@@ -11,11 +11,18 @@ dependencies = [
 
 [tool.uv]
 package = false
+# Same delay as the Dependabot cooldown; see CONTRIBUTING.md for urgent security fixes
+exclude-newer = "7 days"
 
 [dependency-groups]
 dev = [
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "ruff>=0.17.4",
+    "types-pyyaml>=6.0.12.20261223",
+    "types-requests>=2.33.0.20261030",
 ]
 
 [tool.pytest.ini_options]
@@ -29,3 +36,13 @@ source = ["tbi"]
 fail_under = 85
 show_missing = true
 exclude_also = ['if __name__ == .__main__.:']
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "BLE"]
+
+[tool.mypy]
+python_version = "3.14"
